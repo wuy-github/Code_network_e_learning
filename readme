@@ -1,0 +1,10 @@
+Run code 
+python 01_disable_nagle.py
+python 02_set_buffer_sizes.py
+python 03_enable_keepalive.py
+
+ Không tương thích:
+
+04_set_congestion_control.py: Windows quản lý thuật toán tắc nghẽn ở cấp hệ điều hành và không cho phép ứng dụng thay đổi nó qua socket như Linux.
+
+05_enable_fast_open.py: Tùy chọn MSG_FASTOPEN là một tính năng của Linux. Mặc dù Windows 10+ có hỗ trợ TCP Fast Open, thư viện socket chuẩn của Python không cung cấp cách để sử dụng nó.
