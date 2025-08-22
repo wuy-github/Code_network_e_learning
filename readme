@@ -1,0 +1,33 @@
+Kịch bản mô phỏng:
+Client: Gửi 10 thông điệp nhỏ tới server.
+
+Server: Nhận các thông điệp và in ra.
+
+Chúng ta sẽ mô phỏng việc mất gói tin để thấy được hiệu quả của ARQ.
+
+Chay ung dung: 
+python server.py
+python client.py
+
+Kết quả thu được:
+Phía Client:
+
+Client sẽ gộp 10 tin nhắn thành 4 gói tin (3, 3, 3, 1).
+
+Nó sẽ gửi các gói này đi.
+
+Do server có PACKET_LOSS_RATE là 30%, một số ACK sẽ bị "mất".
+
+Client sẽ không nhận được ACK cho các gói đó trong khoảng thời gian TIMEOUT.
+
+Sau đó, client sẽ in ra thông báo "Các gói sau chưa được ACK, chuẩn bị gửi lại" và chỉ gửi lại những gói bị thiếu.
+
+Quá trình này lặp lại cho đến khi tất cả các gói đều được ACK.
+
+Phía Server:
+
+Server nhận các gói tin.
+
+Đôi khi bạn sẽ thấy nó nhận lại một gói tin đã xử lý trước đó (do client gửi lại), và nó sẽ báo "Thông điệp trùng lặp".
+
+Đôi khi server sẽ báo "ACK cho client bị 'mất'", đây chính là lúc mô phỏng lỗi mạng.
