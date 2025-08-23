@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đọc báo</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        line-height: 1.6;
+        padding: 20px;
+        max-width: 1200px;
+        margin: auto;
+        background-color: #f4f7f6;
+      }
+      h1 {
+        text-align: center;
+      }
+
+      /* THAY ĐỔI: Bỏ nút cào ban đầu, vì sẽ tự động tải trang 1 */
+
+      .container {
+        display: flex;
+        gap: 20px;
+      }
+      #article-list {
+        flex: 1;
+        max-width: 40%;
+        border-right: 1px solid #ddd;
+        padding-right: 20px;
+        height: 80vh;
+        overflow-y: auto;
+      }
+      #content-display {
+        flex: 2;
+        height: 80vh;
+        overflow-y: auto;
+        padding: 0 15px;
+      }
+
+      .article-item {
+        background-color: white;
+        border: 1px solid #ddd;
+        padding: 10px 15px;
+        margin-bottom: 10px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: background-color 0.2s, box-shadow 0.2s;
+      }
+      .article-item:hover,
+      .article-item.active {
+        background-color: #e9f5ff;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      }
+      .article-item p {
+        margin: 0;
+        font-weight: bold;
+        color: #0056b3;
+      }
+
+      /* THAY ĐỔI: CSS cho nút tải thêm */
+      #loadMoreBtn {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        margin-top: 15px;
+        font-size: 16px;
+        cursor: pointer;
+        border: none;
+        background-color: #28a745;
+        color: white;
+        border-radius: 5px;
+      }
+      #loadMoreBtn:disabled {
+        background-color: #aaa;
+      }
+
+      #article-body {
+        font-size: 16px;
+        color: #333;
+      }
+      #article-body img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 5px;
+      }
+      #placeholder {
+        color: #888;
+        text-align: center;
+        margin-top: 50px;
+      }
+      #search-container {
+        margin-bottom: 20px;
+      }
+      #searchInput {
+        width: 100%;
+        padding: 12px;
+        font-size: 16px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        box-sizing: border-box; /* Quan trọng để padding không làm vỡ layout */
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Báo đây</h1>
+    <div id="search-container">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Tìm kiếm theo tiêu đề..."
+      />
+    </div>
+
+    <div class="container">
+      <div id="article-list">
+        <div id="list-container"></div>
+        <button id="loadMoreBtn">Tải thêm bài viết</button>
+      </div>
+      <div id="content-display">
+        <div id="placeholder">
+          <p>Hãy chọn một bài báo bên trái để xem nội dung.</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const listContainer = document.getElementById("list-container");
+      const contentDisplay = document.getElementById("content-display");
+      const loadMoreBtn = document.getElementById("loadMoreBtn");
+      const searchInput = document.getElementById("searchInput");
+
+      // THAY ĐỔI: Quản lý trang hiện tại
+      let currentPage = 1;
+
+      // Hàm hiển thị nội dung (không đổi)
+      function displayArticleContent(title, content) {
+        contentDisplay.innerHTML = `<h1>${title}</h1><div id="article-body">${content}</div>`;
+      }
+
+      listContainer.addEventListener("click", (event) => {
+        const articleItem = event.target.closest(".article-item");
+        if (!articleItem) return;
+        document
+          .querySelectorAll(".article-item.active")
+          .forEach((item) => item.classList.remove("active"));
+        articleItem.classList.add("active");
+        const title = articleItem.dataset.title;
+        const content = unescape(articleItem.dataset.content);
+        displayArticleContent(title, content);
+      });
+
+      // THAY ĐỔI: Hàm cào dữ liệu theo trang
+      async function fetchNews(page, isInitialLoad = false) {
+        if (isInitialLoad) {
+          listContainer.innerHTML = "<p>Đang tải trang đầu tiên...</p>";
+        }
+        loadMoreBtn.disabled = true;
+        loadMoreBtn.textContent = "Đang tải...";
+
+        try {
+          // Gửi yêu cầu đến API với tham số trang
+          const response = await fetch(`/scrape?page=${page}`);
+          const data = await response.json();
+
+          if (isInitialLoad) {
+            listContainer.innerHTML = ""; // Xóa thông báo chờ
+          }
+
+          if (data.articles && data.articles.length > 0) {
+            data.articles.forEach((article) => {
+              const articleDiv = document.createElement("div");
+              articleDiv.className = "article-item";
+              articleDiv.dataset.title = article.title;
+              articleDiv.dataset.content = escape(article.content);
+              articleDiv.innerHTML = `<p>${article.title}</p>`;
+              // NỐI KẾT QUẢ vào danh sách
+              listContainer.appendChild(articleDiv);
+            });
+          } else {
+            loadMoreBtn.textContent = "Đã hết bài viết";
+            // Không vô hiệu hóa vĩnh viễn, có thể trang sau sẽ có bài
+          }
+        } catch (error) {
+          const errorP = document.createElement("p");
+          errorP.style.color = "red";
+          errorP.textContent = `Lỗi: ${error.message}`;
+          listContainer.appendChild(errorP);
+        } finally {
+          loadMoreBtn.disabled = false;
+          loadMoreBtn.textContent = "Tải thêm bài viết";
+        }
+      }
+
+      // THAY ĐỔI: Xử lý sự kiện cho nút Tải Thêm
+      loadMoreBtn.addEventListener("click", () => {
+        currentPage++; // Tăng số trang
+        fetchNews(currentPage);
+      });
+      searchInput.addEventListener("input", () => {
+        const searchTerm = searchInput.value.toLowerCase(); // Lấy từ khóa và chuyển thành chữ thường
+        const allArticles = listContainer.querySelectorAll(".article-item");
+
+        allArticles.forEach((article) => {
+          const title = article.dataset.title.toLowerCase(); // Lấy tiêu đề bài báo và chuyển thành chữ thường
+
+          // So sánh và ẩn/hiện bài báo
+          if (title.includes(searchTerm)) {
+            article.style.display = "block"; // Hiện bài báo nếu khớp
+          } else {
+            article.style.display = "none"; // Ẩn bài báo nếu không khớp
+          }
+        });
+      });
+
+      // THAY ĐỔI: Tự động tải trang đầu tiên khi web được mở
+      document.addEventListener("DOMContentLoaded", () => {
+        fetchNews(currentPage, true);
+      });
+    </script>
+  </body>
+</html>
